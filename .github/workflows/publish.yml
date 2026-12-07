@@ -1,8 +1,12 @@
-# Publishes the briefing (the site/ folder) to GitHub Pages: panahovf.github.io/briefing/
+# Builds and publishes the briefing to GitHub Pages: panahovf.github.io/briefing/
 #
-# Runs on every push to main, and by hand from the Actions tab. There is no schedule: an edition is written from the
-# morning email and committed, and the push is what publishes it. (GitHub often starts scheduled runs hours late, or
-# not at all, so nothing here depends on one.)
+# What happens each morning: the Apps Script in the briefing's Google account takes the edition it has just mailed and
+# commits it to tools/inbox/ through GitHub's API. That push starts this workflow, which turns the email into an edition
+# (tools/convert.py), rebuilds the site from the newest four editions (tools/build_pages.py), commits what changed, and
+# publishes. Nothing here is on a schedule: the push is the trigger, so a run starts within seconds of the email going
+# out rather than whenever GitHub gets round to a cron.
+#
+# It can also be run by hand from the Actions tab, which rebuilds and publishes whatever is in the repository.
 
 name: Publish
 
@@ -12,6 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  contents: write      # to commit the built pages
   pages: write
   id-token: write
 
@@ -27,6 +32,32 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Any email in tools/inbox/ without an edition beside it becomes one. Nothing is
+      # reworded: the email's inline styles are swapped for the page's classes.
+      - name: Turn new emails into editions
+        run: python3 tools/convert.py
+
+      # The newest four editions become the site; older ones are dropped from the site
+      # and from the folders.
+      - name: Build the pages
+        run: python3 tools/build_pages.py
+
+      - name: Commit what changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A site tools
+          if git diff --staged --quiet; then
+            echo "Nothing changed."
+          else
+            git commit -m "Edition: $(python3 -c "import json,io,os;f=sorted(os.listdir('tools/editions'))[-1];print(json.load(io.open('tools/editions/'+f,encoding='utf-8'))['shown'])")"
+            git push
+          fi
 
       - uses: actions/configure-pages@v5
 

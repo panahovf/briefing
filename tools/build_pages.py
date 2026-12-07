@@ -13,21 +13,28 @@ import os
 import shutil
 
 # ---------------------------------------------------------------
-# Step 1. The editions the site carries, newest first. Keep three or four:
-# anything dropped from this list is deleted from the site below.
+# Step 1. Read the editions that exist, newest first, and keep the newest four.
+# Anything older is dropped: from this list, from the site, and from the folders,
+# so neither the site nor the repository grows without end.
 # ---------------------------------------------------------------
-editions = [
-    {"date": "2026-12-04",
-     "shown": "Friday, December 4, 2026",
-     "short": "Friday, 4 December",
-     "headline": "Senate grills Huang · OpenAI lags targets · Payrolls at 8:30",
-     "read": "5-min read"},
-    {"date": "2026-12-03",
-     "shown": "Thursday, December 3, 2026",
-     "short": "Thursday, 3 December",
-     "headline": "AI encryption alarm · Hormuz fighting escalates · Nvidia testimony clash",
-     "read": "5-min read"},
-]
+KEEP = 4
+
+editions = []
+for name in sorted(os.listdir("tools/editions"), reverse=True):
+    if name.endswith(".json"):
+        editions.append(json.load(io.open("tools/editions/" + name, encoding="utf-8")))
+
+if not editions:
+    raise SystemExit("No editions in tools/editions/ - run tools/convert.py first.")
+
+dropped = editions[KEEP:]
+editions = editions[:KEEP]
+
+for old in dropped:
+    for path in ["tools/editions/" + old["date"] + ".json", "tools/inbox/" + old["date"] + ".html"]:
+        if os.path.exists(path):
+            os.remove(path)
+            print("dropped", path)
 
 # ---------------------------------------------------------------
 # Step 2. The shared parts of every page. {up} is "" on the front page and
@@ -157,7 +164,7 @@ for name in sorted(os.listdir("site")):
 # page; the rest sit under their own date.
 # ---------------------------------------------------------------
 for position, edition in enumerate(editions):
-    body = io.open("tools/editions/" + edition["date"] + ".html", encoding="utf-8").read().rstrip()
+    body = edition["body"].rstrip()
 
     # The archive lists every other edition, newest first. The newest edition
     # has no folder of its own: it is the site's front page, so it is linked as

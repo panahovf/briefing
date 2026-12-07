@@ -9,26 +9,37 @@ Published at [panahovf.github.io/briefing](https://panahovf.github.io/briefing/)
 Each edition is compiled and written by Claude from the newsletters and research listed at the foot of it, and published
 without review. It reports what those sources reported. It is not investment advice.
 
+## How an edition gets here
+
+Every weekday the briefing is written and mailed from its own Google account. The Apps Script that sends it also commits
+the email's HTML to `tools/inbox/YYYY-MM-DD.html` through GitHub's API. That push starts
+`.github/workflows/publish.yml`, which turns the email into an edition, rebuilds the site and publishes it. Nothing is on
+a schedule and nothing runs on a laptop: the push is the trigger, so the page follows the email by a minute or two.
+
 ## What's here
 
-- `tools/editions/`: one file per edition, named by its date, holding that morning's four sections as HTML.
-- `tools/build_pages.py`: wraps every edition in the page, writes the newest as the site's front page and the rest under
-  their own dates, and writes `site/brief.json`. The list of editions it carries is at the top of the file; an edition
-  dropped from that list is deleted from the site on the next run.
+- `tools/inbox/`: the emails as they were sent, one per day.
+- `tools/convert.py`: turns an email into an edition. The email follows a fixed template, so each block is recognised by
+  the style the template gives it and swapped for the page's class; every inline style left over is then dropped.
+  Nothing is reworded and no link is lost. An email that already has an edition beside it is skipped.
+- `tools/editions/`: one file per edition - the date, the headline from the subject line, and the body as the page shows
+  it.
+- `tools/build_pages.py`: wraps the newest four editions in the page, writes the newest as the site's front page and the
+  rest under their own dates, and writes `site/brief.json`. Editions older than that are deleted from the site, from
+  `tools/editions/` and from `tools/inbox/`.
 - `site/`: the published pages.
   - `index.html`: the latest edition.
-  - `YYYY-MM-DD/index.html`: the earlier editions kept in the archive (three or four days).
+  - `YYYY-MM-DD/index.html`: the earlier editions kept in the archive.
   - `brief.json`: the headline and date the Monitor's front page shows on its briefing line.
   - `assets/monitor.css`: the look shared with the other Monitor pages. `assets/briefing.css`: this page's own.
-- `.github/workflows/publish.yml`: publishes `site/` on every push.
+- `.github/workflows/publish.yml`: converts, builds, commits and publishes on every push.
 
-## Posting an edition
+## Running it by hand
 
-Add the edition's HTML to `tools/editions/`, put it at the top of the list in `tools/build_pages.py`, drop the oldest,
-then from this folder:
+From this folder, with any new email dropped into `tools/inbox/`:
 
 ```bash
-python3 tools/build_pages.py
+python3 tools/convert.py && python3 tools/build_pages.py
 ```
 
 Commit and push; the workflow publishes. To look at it first, serve `site/` and open it
