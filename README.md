@@ -32,9 +32,10 @@ a schedule and nothing runs on a laptop: the push is the trigger, so the page fo
   - `YYYY-MM-DD/index.html`: the earlier editions kept in the archive.
   - `brief.json`: the headline and date the Monitor's front page shows on its briefing line.
   - `assets/monitor.css`: the look shared with the other Monitor pages. `assets/briefing.css`: this page's own.
-- `tools/publish_to_site.gs`: the Apps Script that starts all of this. It lives in the briefing's Google account,
-  finds the edition that has just been sent and commits it to `tools/inbox/`. Setting it up is described at the top of
-  the file: a fine-grained GitHub token with Contents write on this repository, kept in the script's properties.
+- `tools/apps_script.gs`: the Apps Script that starts all of this, kept here as the copy of record. It lives in the
+  briefing's Google account, sends the morning draft and then commits that same email to `tools/inbox/`. Setting it up
+  is described at the top of the file: a fine-grained GitHub token with Contents write on this repository, kept in the
+  script's properties.
 - `.github/workflows/publish.yml`: converts, builds, commits and publishes on every push.
 
 ## Running it by hand
