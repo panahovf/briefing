@@ -20,8 +20,11 @@ import urllib.parse
 # ---------------------------------------------------------------
 # Step 1. Find the emails that have no edition yet.
 # ---------------------------------------------------------------
-if not os.path.isdir("tools/editions"):
-    os.makedirs("tools/editions")
+# Git doesn't keep an empty folder, so either of these can be missing in a fresh
+# checkout or after the last email has been pruned.
+for folder in ["tools/inbox", "tools/editions"]:
+    if not os.path.isdir(folder):
+        os.makedirs(folder)
 
 waiting = []
 for name in sorted(os.listdir("tools/inbox")):
