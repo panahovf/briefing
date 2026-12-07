@@ -117,6 +117,14 @@ for date in waiting:
         sections[name] = chunks[i + 1]
         order.append(name)
 
+    # If the email no longer carries the template's headings there is nothing to
+    # rebuild, so say so plainly rather than falling over further down.
+    if "The Story" not in sections:
+        raise SystemExit("Refusing to publish " + date + ": the email has no section headings"
+                         " the page knows (found: " + (", ".join(order) if order else "none") + ")."
+                         "\nThe email in tools/inbox/" + date + ".html probably no longer follows"
+                         " the template tools/convert.py expects.")
+
     # whatever follows the final <hr> is the sources line; it belongs at the foot
     last = sections[order[-1]]
     if "<hr>" in last:
@@ -178,5 +186,33 @@ for date in waiting:
     io.open("tools/editions/" + date + ".json", "w", encoding="utf-8").write(
         json.dumps(edition, indent=2, ensure_ascii=False) + "\n")
 
+    # ---------------------------------------------------------------
+    # Step 5. Check it before it goes anywhere. The email follows a fixed
+    # template; if that template ever changes, the conversion could come out
+    # wrong while still looking like HTML. Rather than publish something odd,
+    # stop here: the run fails, GitHub emails, and the site keeps the edition
+    # it already has.
+    # ---------------------------------------------------------------
     links = len(re.findall(r'<a [^>]*href="http', page_body))
+    complaints = []
+    if '<p class="hl">' not in page_body:
+        complaints.append("no headline in The Story")
+    if not edition["headline"]:
+        complaints.append("no headline from the subject line")
+    if links < 3:
+        complaints.append("only " + str(links) + " links, which is too few for an edition")
+    if "style=" in page_body:
+        complaints.append("the email's own styling is still in it")
+    for needed in ['id="g-story"', 'id="g-news"', 'id="g-worth"', 'id="g-coming"']:
+        if needed not in page_body:
+            complaints.append("missing section " + needed)
+    if '<h3' in page_body or 'class="group"' not in page_body:
+        complaints.append("the sections did not come apart as expected")
+
+    if complaints:
+        os.remove("tools/editions/" + date + ".json")
+        raise SystemExit("Refusing to publish " + date + ": " + "; ".join(complaints)
+                         + ".\nThe email in tools/inbox/" + date + ".html probably no longer"
+                         " follows the template tools/convert.py expects.")
+
     print("converted " + date + ": " + str(links) + " links, headline: " + edition["headline"][:60])
