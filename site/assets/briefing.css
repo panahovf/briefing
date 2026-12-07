@@ -10,7 +10,7 @@
 
 /* the wrap stays the site's, as on every topic page; only the measure is capped,
    so the left edge lines up with Nine to Five and Budget Galaxy */
-.ed .group, .ed .earlier, .ed-head .inner, .railrow { max-width: 760px; }
+.ed .group, .ed .colophon, .ed .earlier, .ed-head .inner, .railrow { max-width: 760px; }
 
 /* the masthead */
 .pagehead.ed-head { padding: 20px 0 26px; }

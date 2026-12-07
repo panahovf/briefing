@@ -86,10 +86,7 @@ head = """<!doctype html>
 <nav class="rail">
   <div class="wrap">
     <div class="railrow">
-      <a href="#g-story" class="on">The Story</a>
-      <a href="#g-news">Latest News</a>
-      <a href="#g-worth">Worth Your Time</a>
-      <a href="#g-coming">Coming Up</a>
+{rail}
     </div>
   </div>
 </nav>
@@ -195,8 +192,22 @@ for position, edition in enumerate(editions):
         if not os.path.isdir(folder):
             os.makedirs(folder)
 
+    # Older editions were written before the rail was stored with them; they had
+    # all four sections, so fall back to that.
+    bar = edition.get("rail") or [
+        {"id": "g-story", "label": "The Story"},
+        {"id": "g-news", "label": "Latest News"},
+        {"id": "g-worth", "label": "Worth Your Time"},
+        {"id": "g-coming", "label": "Coming Up"},
+    ]
+    rail_links = []
+    for place, step in enumerate(bar):
+        live = ' class="on"' if place == 0 else ""
+        rail_links.append('      <a href="#' + step["id"] + '"' + live + ">" + step["label"] + "</a>")
+
     page = head.format(shown=edition["shown"], headline=edition["headline"],
-                       read=edition["read"], up=up, canon=canon)
+                       read=edition["read"], up=up, canon=canon,
+                       rail="\n".join(rail_links))
     page = page + body + "\n\n" + "\n".join(archive) + foot
 
     io.open(os.path.join(folder, "index.html"), "w", encoding="utf-8").write(page)

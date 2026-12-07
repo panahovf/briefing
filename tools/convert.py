@@ -133,58 +133,53 @@ for date in waiting:
         tail = ""
     tail = tail.replace("</div>", "").strip()
 
-    def group(gid, names, lead=False):
-        out = ['<section class="group" id="' + gid + '">']
+    # The page's groups. A section the briefing left out that day simply isn't
+    # there, so its group and its place on the rail are left out with it. The
+    # Story is the one section the briefing always writes.
+    plan = [
+        ("g-story", ["The Story"]),
+        ("g-news", ["Latest News", "Canada Desk"]),
+        ("g-worth", ["Worth Your Time", "Also Worth Knowing"]),
+        ("g-coming", ["Coming Up", "Storylines"]),
+    ]
+
+    blocks = []
+    rail = []
+    for gid, names in plan:
+        here = []
         for name in names:
-            if name not in sections:
-                continue
-            klass = ' class="lead"' if (lead and name == names[0]) else ""
+            if name in sections:
+                here.append(name)
+        if not here:
+            continue
+
+        out = ['<section class="group" id="' + gid + '">']
+        if gid == "g-coming":
+            out.append('  <div class="forward">')
+        for name in here:
+            klass = ' class="lead"' if gid == "g-story" else ""
             out.append("  <h2" + klass + ">" + name + "</h2>")
             out.append(sections[name].strip())
+        if gid == "g-coming":
+            out.append("  </div>")
         out.append("</section>")
-        return "\n".join(out)
 
-    story = group("g-story", ["The Story"], lead=True)
-    news = group("g-news", ["Latest News", "Canada Desk"])
-    worth = group("g-worth", ["Worth Your Time", "Also Worth Knowing"])
+        blocks.append("\n".join(out))
+        rail.append({"id": gid, "label": here[0]})
 
-    # Coming Up and Storylines share one tinted panel, then the sources and the note
-    ahead = ['<section class="group" id="g-coming">', '  <div class="forward">']
-    for name in ["Coming Up", "Storylines"]:
-        if name in sections:
-            ahead.append("  <h2>" + name + "</h2>")
-            ahead.append(sections[name].strip())
-    ahead.append("  </div>")
-    ahead.append("")
-    ahead.append("  <hr>")
-    ahead.append("  " + tail)
-    ahead.append('  <p class="sources"><b>How this is made.</b> Each edition is compiled and written by Claude'
-                 ' from the sources listed above, and published without my review. It reports what those sources'
-                 ' reported; it is not my own analysis, and it is not investment advice.</p>')
-    ahead.append("</section>")
+    # The sources line and the note on how the edition is made sit under
+    # everything, whatever is above them.
+    colophon = "\n".join([
+        '<section class="colophon">',
+        "  <hr>",
+        "  " + tail,
+        '  <p class="sources"><b>How this is made.</b> Each edition is compiled and written by Claude'
+        ' from the sources listed above, and published without my review. It reports what those sources'
+        ' reported; it is not my own analysis, and it is not investment advice.</p>',
+        "</section>",
+    ])
 
-    page_body = "\n\n".join([story, news, worth, "\n".join(ahead)])
-
-    # ---------------------------------------------------------------
-    # Step 4. Save it, with the few facts the page and the tile need.
-    # ---------------------------------------------------------------
-    subject = re.search(r"<!--\s*subject:\s*(.*?)\s*-->", raw)
-    if subject:
-        headline = subject.group(1)
-    else:
-        headline = re.search(r'<p class="hl">(.*?)</p>', page_body, flags=re.S).group(1)
-    headline = htmllib.unescape(re.sub(r"<[^>]+>", "", headline)).strip()
-
-    edition = {
-        "date": date,
-        "shown": htmllib.unescape(shown),
-        "short": htmllib.unescape(short),
-        "headline": headline,
-        "read": read,
-        "body": page_body,
-    }
-    io.open("tools/editions/" + date + ".json", "w", encoding="utf-8").write(
-        json.dumps(edition, indent=2, ensure_ascii=False) + "\n")
+    page_body = "\n\n".join(blocks + [colophon])
 
     # ---------------------------------------------------------------
     # Step 5. Check it before it goes anywhere. The email follows a fixed
@@ -193,26 +188,52 @@ for date in waiting:
     # stop here: the run fails, GitHub emails, and the site keeps the edition
     # it already has.
     # ---------------------------------------------------------------
+    # the page's headline is the email's subject line, which the Apps Script writes
+    # in as a comment; fall back to the story's own headline if it isn't there
+    subject = re.search(r"<!--\s*subject:\s*(.*?)\s*-->", raw)
+    if subject:
+        headline = subject.group(1)
+    else:
+        found = re.search(r'<p class="hl">(.*?)</p>', page_body, flags=re.S)
+        headline = found.group(1) if found else ""
+    headline = htmllib.unescape(re.sub(r"<[^>]+>", "", headline)).strip()
+
     links = len(re.findall(r'<a [^>]*href="http', page_body))
     complaints = []
     if '<p class="hl">' not in page_body:
         complaints.append("no headline in The Story")
-    if not edition["headline"]:
+    if not headline:
         complaints.append("no headline from the subject line")
     if links < 3:
         complaints.append("only " + str(links) + " links, which is too few for an edition")
     if "style=" in page_body:
         complaints.append("the email's own styling is still in it")
-    for needed in ['id="g-story"', 'id="g-news"', 'id="g-worth"', 'id="g-coming"']:
-        if needed not in page_body:
-            complaints.append("missing section " + needed)
+    if 'id="g-story"' not in page_body:
+        complaints.append("no story section")
+    if "<hr>" not in page_body:
+        complaints.append("no sources line")
     if '<h3' in page_body or 'class="group"' not in page_body:
         complaints.append("the sections did not come apart as expected")
 
     if complaints:
-        os.remove("tools/editions/" + date + ".json")
         raise SystemExit("Refusing to publish " + date + ": " + "; ".join(complaints)
                          + ".\nThe email in tools/inbox/" + date + ".html probably no longer"
                          " follows the template tools/convert.py expects.")
 
-    print("converted " + date + ": " + str(links) + " links, headline: " + edition["headline"][:60])
+    # ---------------------------------------------------------------
+    # Step 6. Save it, with the few facts the page and the tile need.
+    # ---------------------------------------------------------------
+    edition = {
+        "date": date,
+        "shown": htmllib.unescape(shown),
+        "short": htmllib.unescape(short),
+        "headline": headline,
+        "read": read,
+        "rail": rail,
+        "body": page_body,
+    }
+    io.open("tools/editions/" + date + ".json", "w", encoding="utf-8").write(
+        json.dumps(edition, indent=2, ensure_ascii=False) + "\n")
+
+    print("converted " + date + ": " + str(links) + " links, "
+          + str(len(rail)) + " sections, headline: " + headline[:55])
