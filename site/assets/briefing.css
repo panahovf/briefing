@@ -1,0 +1,107 @@
+/* ============================================================
+   The briefing page: only what style.css doesn't already cover.
+   One rule governs the layout — every piece of text starts on the
+   same left edge, and the decorations (the rule down The Story,
+   the boxes, the panel, the bullets) hang out into the margin.
+   ============================================================ */
+
+/* how far a decoration may hang past the text column */
+.ed { --bleed: 24px; --red:#b3261e; --up:#1a7a4e; }
+
+/* the wrap stays the site's, as on every topic page; only the measure is capped,
+   so the left edge lines up with Nine to Five and Budget Galaxy */
+.ed .group, .ed .earlier, .ed-head .inner, .railrow { max-width: 760px; }
+
+/* the masthead */
+.pagehead.ed-head { padding: 20px 0 26px; }
+.pagehead.ed-head h1 { font-size: clamp(1.7rem, 3.4vw, 2.3rem); margin-bottom: 12px; }
+.pagehead.ed-head .updated { color: var(--faint); font-size: .86rem; margin-top: 0; }
+
+/* the rail: centred, pinned, following the scroll */
+.rail { position: sticky; top: 0; z-index: 20; background: rgba(251,250,248,.95);
+        backdrop-filter: blur(6px); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.rail .wrap { padding-top: 13px; padding-bottom: 13px; }
+.railrow { display: flex; justify-content: center; gap: 30px; overflow-x: auto; scrollbar-width: none; }
+.railrow::-webkit-scrollbar { display: none; }
+.rail a { font-size: .72rem; font-weight: 600; letter-spacing: .13em; text-transform: uppercase;
+          color: var(--faint); white-space: nowrap; padding-bottom: 3px; border-bottom: 2px solid transparent; }
+.rail a:hover { color: var(--ink); text-decoration: none; }
+.rail a.on { color: var(--ink); border-bottom-color: var(--accent); }
+
+/* ---------- the edition ---------- */
+.ed { padding-top: 30px; font-size: 1rem; line-height: 1.62; color: var(--ink); }
+.ed .group { scroll-margin-top: 58px; }
+.ed h2 { font-size: .74rem; font-weight: 600; letter-spacing: .15em; text-transform: uppercase;
+         color: var(--ink-soft); margin: 38px 0 12px; }
+.ed h2.lead { color: var(--accent); margin-top: 0; }
+.ed p { margin: 0 0 14px; }
+.ed a { color: var(--accent); }
+
+/* The Story: the rule hangs in the margin, the words line up with everything else */
+.story { border-left: 3px solid var(--accent);
+         margin-left: calc(-1 * var(--bleed)); padding: 2px 0 2px calc(var(--bleed) - 3px); }
+.story .hl { font-size: 1.2rem; line-height: 1.3; font-weight: 600; margin: 0 0 9px; }
+.story p { margin: 0 0 9px; }
+.srcs { font-size: .84rem; color: var(--muted); margin: 0 !important; }
+
+/* Latest News */
+.item { margin: 0 0 16px; }
+.item p:first-child { margin: 0 0 4px; font-weight: 600; }
+.item p:last-child { margin: 0; }
+
+/* the desks: bullets sit in the margin so their text lines up too */
+.ed ul { margin: 0; padding-left: var(--bleed); margin-left: calc(-1 * var(--bleed)); }
+.ed li { margin-bottom: 9px; }
+
+/* Worth Your Time: the box bleeds both ways, its text stays on the line */
+.piece { border: 1px solid var(--line); background: var(--white); padding: 14px calc(var(--bleed) - 1px);
+         margin: 0 calc(-1 * var(--bleed)) 10px; border-radius: 10px; }
+.piece p { margin: 0 0 7px; }
+.piece p:last-child { margin: 0; font-size: .86rem; }
+.piece .t { color: var(--ink); font-weight: 600; }
+.piece .t:hover { color: var(--accent); }
+.piece .meta { font-size: .86rem; color: var(--faint); font-weight: 400; }
+
+/* Coming Up and Storylines share one tinted panel, bleeding the same distance */
+.forward { background: var(--wash); border-radius: 12px;
+           margin: 38px calc(-1 * var(--bleed)) 0; padding: 2px var(--bleed) 22px; }
+.forward h2 { margin-top: 26px; }
+.when { font-size: .7rem; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; margin: 0 0 4px; }
+.ed table { width: 100%; border-collapse: collapse; font-size: .92rem; margin-bottom: 12px; }
+.cal td { padding: 7px 0; border-bottom: 1px solid #e4dfd5; }
+.cal td:first-child { padding-right: 12px; width: 104px; color: var(--muted); white-space: nowrap; font-weight: 600; }
+.lines td { padding: 6px 0; vertical-align: top; }
+.lines td:first-child { padding-right: 9px; width: 22px; font-weight: 600; }
+.lines .up { color: var(--up); }
+.lines .down { color: var(--red); }
+.lines .flat { color: var(--faint); }
+
+/* the sources line */
+.ed hr { border: none; border-top: 1px solid var(--line); margin: 30px 0 14px; }
+.sources { font-size: .8rem; color: var(--faint); margin: 0 !important; }
+
+/* ---------- earlier editions ---------- */
+.earlier { margin: 40px 0 60px; border-top: 1px solid var(--line); padding-top: 22px; }
+.earlier h2 { margin: 0 0 6px; }
+.earlier a { display: grid; grid-template-columns: 168px 1fr; gap: 18px; align-items: baseline;
+             padding: 12px 0; border-bottom: 1px solid var(--line); color: inherit; }
+.earlier a:hover { text-decoration: none; }
+.earlier a:hover .t2 { color: var(--accent); }
+.earlier .d2 { font-size: .8rem; color: var(--faint); }
+.earlier .t2 { font-size: .95rem; }
+
+/* the disclosure: the sources line's twin, directly beneath it */
+.sources + .sources { margin-top: 9px !important; }
+.sources b { color: var(--muted); font-weight: 600; }
+
+@media (max-width: 700px) {
+  .ed { --bleed: 14px; }
+  .earlier a { grid-template-columns: 1fr; gap: 2px; }
+  .railrow { justify-content: flex-start; }
+}
+
+/* a reading page is narrower than a dashboard: the header, the rail, the
+   edition and the footer all come in together, so the page reads as one
+   deliberate column rather than as content pushed to one side */
+.topbar .wrap, .pagehead .wrap, .rail .wrap, main.ed, .footer .wrap { max-width: 900px; }
+
